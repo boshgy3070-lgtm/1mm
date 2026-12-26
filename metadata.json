@@ -1,0 +1,6 @@
+{
+  "name": "رحلة المهارات الرقمية — متوسطة ديجمة",
+  "description": "لعبة وموقع تعليمي تفاعلي من 5 مراحل للصف الأول المتوسط (1م / أ - 1م / ب) بإشراف المعلمة أسماء قيسي مع لوحة معلمة وصدارة وشهادة إنجاز قابلة للطباعة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

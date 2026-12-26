@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitive Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'asab333asab@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAllowedClass(cls) {
+      return cls in ['1م / أ', '1م / ب'];
+    }
+
+    function isAllowedStatus(status) {
+      return status in ['in_progress', 'completed'];
+    }
+
+    function isAllowedParticipantType(ptype) {
+      return ptype in ['student', 'group'];
+    }
+
+    function isValidOptionalTeacherNote(data) {
+      return !('teacherNote' in data) || (data.teacherNote is string && data.teacherNote.size() <= 300);
+    }
+
+    function isValidOptionalCompletedAt(data) {
+      return !('completedAt' in data) || data.completedAt is timestamp;
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'studentName', 'className', 'participantType', 'status',
+          'currentStage', 'completedStages', 'totalStages',
+          'score', 'maxScore', 'correctCount', 'answeredCount', 'totalQuestions',
+          'answers', 'stageScores', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName', 'className', 'participantType', 'status',
+          'currentStage', 'completedStages', 'totalStages',
+          'score', 'maxScore', 'correctCount', 'answeredCount', 'totalQuestions',
+          'answers', 'stageScores', 'teacherNote', 'createdAt', 'updatedAt', 'completedAt'
+        ])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && isAllowedClass(data.className)
+        && isAllowedParticipantType(data.participantType)
+        && isAllowedStatus(data.status)
+        && data.currentStage is int && data.currentStage >= 0 && data.currentStage <= 4
+        && data.completedStages is int && data.completedStages >= 0 && data.completedStages <= 5
+        && data.totalStages is int && data.totalStages == 5
+        && data.maxScore is int && data.maxScore == 85
+        && data.totalQuestions is int && data.totalQuestions == 85
+        && data.score is int && data.score >= 0 && data.score <= data.maxScore
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions
+        && data.answeredCount is int && data.answeredCount >= 0 && data.answeredCount <= data.totalQuestions
+        && data.answers is map && data.answers.size() <= 100
+        && data.stageScores is map && data.stageScores.size() <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalTeacherNote(data)
+        && isValidOptionalCompletedAt(data);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'studentName', 'className', 'participantType', 'status',
+          'completedStages', 'totalStages', 'score', 'maxScore',
+          'correctCount', 'totalQuestions', 'percentage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName', 'className', 'participantType', 'status',
+          'completedStages', 'totalStages', 'score', 'maxScore',
+          'correctCount', 'totalQuestions', 'percentage', 'createdAt', 'updatedAt', 'completedAt'
+        ])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && isAllowedClass(data.className)
+        && isAllowedParticipantType(data.participantType)
+        && isAllowedStatus(data.status)
+        && data.completedStages is int && data.completedStages >= 0 && data.completedStages <= 5
+        && data.totalStages is int && data.totalStages == 5
+        && data.maxScore is int && data.maxScore == 85
+        && data.totalQuestions is int && data.totalQuestions == 85
+        && data.score is int && data.score >= 0 && data.score <= data.maxScore
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions
+        && data.percentage is int && data.percentage >= 0 && data.percentage <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalCompletedAt(data);
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll([
+          'teacherName', 'teacherTitle', 'schoolName',
+          'subjectName', 'journeyTitle', 'certificateMessage', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'teacherName', 'teacherTitle', 'schoolName',
+          'subjectName', 'journeyTitle', 'certificateMessage', 'updatedAt'
+        ])
+        && data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 80
+        && data.teacherTitle is string && data.teacherTitle.size() >= 2 && data.teacherTitle.size() <= 100
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 100
+        && data.subjectName is string && data.subjectName.size() >= 2 && data.subjectName.size() <= 80
+        && data.journeyTitle is string && data.journeyTitle.size() >= 2 && data.journeyTitle.size() <= 120
+        && data.certificateMessage is string && data.certificateMessage.size() <= 260
+        && data.updatedAt is timestamp;
+    }
+
+    function matchesSubmissionAfter(entryId, data) {
+      let sub = getAfter(/databases/$(database)/documents/submissions/$(entryId)).data;
+      return sub.studentName == data.studentName
+        && sub.className == data.className
+        && sub.participantType == data.participantType
+        && sub.status == data.status
+        && sub.completedStages == data.completedStages
+        && sub.score == data.score
+        && sub.correctCount == data.correctCount;
+    }
+
+    // ---- Submissions Collection ----
+    match /submissions/{submissionId} {
+      // Single-document read by exact ID allows students to resume or print their certificate.
+      // Collection-wide list is strictly reserved for the authenticated teacher admin.
+      allow get: if isValidId(submissionId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().status == 'in_progress'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !('teacherNote' in incoming())
+        && !('completedAt' in incoming());
+
+      allow update: if isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Teacher admin can transfer class, update teacher note, or correct status
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'className', 'studentName', 'teacherNote', 'status', 'updatedAt'
+          ]))
+          ||
+          // Tier 2: Student can save stage progress or finish ONLY while in_progress (terminal state lock)
+          (
+            existing().status == 'in_progress'
+            && incoming().studentName == existing().studentName
+            && incoming().className == existing().className
+            && incoming().participantType == existing().participantType
+            && !('teacherNote' in incoming())
+            && (
+              (
+                incoming().status == 'in_progress'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'currentStage', 'completedStages', 'score', 'correctCount',
+                  'answeredCount', 'answers', 'stageScores', 'updatedAt'
+                ])
+              )
+              ||
+              (
+                incoming().status == 'completed'
+                && incoming().completedAt == request.time
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'currentStage', 'completedStages', 'score', 'correctCount',
+                  'answeredCount', 'answers', 'stageScores', 'updatedAt', 'completedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // ---- Public Leaderboard Collection ----
+    match /leaderboard/{entryId} {
+      // Non-PII public leaderboard (name/group, class, stage progress, score).
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.className in ['1م / أ', '1م / ب'];
+
+      allow create: if isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().status == 'in_progress'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !('completedAt' in incoming())
+        && matchesSubmissionAfter(entryId, incoming());
+
+      allow update: if isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'className', 'studentName', 'status', 'updatedAt'
+          ]))
+          ||
+          (
+            existing().status == 'in_progress'
+            && incoming().studentName == existing().studentName
+            && incoming().className == existing().className
+            && incoming().participantType == existing().participantType
+            && matchesSubmissionAfter(entryId, incoming())
+            && (
+              (
+                incoming().status == 'in_progress'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'completedStages', 'score', 'correctCount', 'percentage', 'updatedAt'
+                ])
+              )
+              ||
+              (
+                incoming().status == 'completed'
+                && incoming().completedAt == request.time
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'completedStages', 'score', 'correctCount', 'percentage', 'updatedAt', 'completedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // ---- School & Teacher Settings ----
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'school';
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && settingId == 'school'
+        && isAdmin()
+        && isValidSchoolSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---- Teacher Admin Allowlist ----
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

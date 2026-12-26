@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "Submission": {
+      "title": "Submission",
+      "description": "A student or group attempt for the Digital Skills interactive journey.",
+      "type": "object",
+      "properties": {
+        "studentName": {
+          "type": "string",
+          "description": "Student or group display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "description": "Student class section.",
+          "enum": ["1م / أ", "1م / ب"]
+        },
+        "participantType": {
+          "type": "string",
+          "description": "Whether the attempt is an individual student or a group.",
+          "enum": ["student", "group"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Attempt lifecycle state; locked once completed.",
+          "enum": ["in_progress", "completed"]
+        },
+        "currentStage": {
+          "type": "integer",
+          "description": "Current stage index (0-4)."
+        },
+        "completedStages": {
+          "type": "integer",
+          "description": "Number of stages completed (0-5)."
+        },
+        "totalStages": {
+          "type": "integer",
+          "description": "Total number of stages in the journey (5)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Earned points."
+        },
+        "maxScore": {
+          "type": "integer",
+          "description": "Maximum possible points (85)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Count of correctly answered items."
+        },
+        "answeredCount": {
+          "type": "integer",
+          "description": "Count of answered items."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total gradable items (85)."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Map of itemId to submitted string answer value."
+        },
+        "stageScores": {
+          "type": "object",
+          "description": "Map of stageId to earned integer score."
+        },
+        "teacherNote": {
+          "type": "string",
+          "description": "Optional note left by the teacher.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Completion server timestamp when status is completed."
+        }
+      },
+      "required": [
+        "studentName",
+        "className",
+        "participantType",
+        "status",
+        "currentStage",
+        "completedStages",
+        "totalStages",
+        "score",
+        "maxScore",
+        "correctCount",
+        "answeredCount",
+        "totalQuestions",
+        "answers",
+        "stageScores",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public summary record used for the live leaderboard without exposing raw answers.",
+      "type": "object",
+      "properties": {
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "enum": ["1م / أ", "1م / ب"]
+        },
+        "participantType": {
+          "type": "string",
+          "enum": ["student", "group"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "completedStages": {
+          "type": "integer"
+        },
+        "totalStages": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "maxScore": {
+          "type": "integer"
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalQuestions": {
+          "type": "integer"
+        },
+        "percentage": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentName",
+        "className",
+        "participantType",
+        "status",
+        "completedStages",
+        "totalStages",
+        "score",
+        "maxScore",
+        "correctCount",
+        "totalQuestions",
+        "percentage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Teacher and school branding displayed on the portal and printable certificates.",
+      "type": "object",
+      "properties": {
+        "teacherName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "teacherTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "journeyTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "certificateMessage": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "teacherName",
+        "teacherTitle",
+        "schoolName",
+        "subjectName",
+        "journeyTitle",
+        "certificateMessage",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Full student/group submissions including answers and stage progress."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard summary entries kept in sync with submissions via atomic batch writes."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "School and teacher configuration documents (e.g. settings/school)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "Optional additional teacher admin allowlist documents."
+    }
+  }
+}
